@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Proyecto Semestral - Método Numérico</title>
+<style>
+  :root{
+    --navy:#0e2a5e;
+    --navy-dark:#081a3d;
+    --red:#d52b1e;
+    --paper:#f4f5f8;
+    --panel:#ffffff;
+    --ink:#182238;
+    --muted:#5b6478;
+    --line:#d7dbe6;
+    --code-bg:#0f1b33;
+    --code-fg:#d7e3ff;
+    --ok:#1b7a3d;
+    --serif: Georgia, 'Times New Roman', serif;
+    --sans: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+    --mono: 'Consolas', 'Courier New', monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--paper); color:var(--ink); font-family:var(--sans);
+  }
+  header.top{
+    background: linear-gradient(180deg, var(--navy) 0%, var(--navy-dark) 100%);
+    color:#fff; padding:22px 24px 18px; position:relative;
+    border-bottom:5px solid var(--red);
+  }
+  header.top::before{
+    content:""; position:absolute; top:0; left:0; right:0; height:4px;
+    background: repeating-linear-gradient(90deg, var(--red) 0 40px, #fff 40px 42px, var(--navy) 42px 82px, #fff 82px 84px);
+    opacity:.85;
+  }
+  header.top h1{
+    font-family:var(--serif); font-size:1.5rem; margin:10px 0 2px; letter-spacing:.5px;
+  }
+  header.top p{ margin:2px 0; font-size:.92rem; color:#c9d4ef; }
+  header.top .autor{ margin-top:8px; font-size:.85rem; color:#fff; font-weight:600; }
+
+  .app{ display:flex; min-height:calc(100vh - 150px); }
+
+  nav.sidebar{
+    width:280px; flex-shrink:0; background:var(--panel); border-right:1px solid var(--line);
+    padding:18px 0;
+  }
+  nav.sidebar button{
+    display:flex; align-items:center; gap:10px; width:100%; text-align:left; border:none;
+    background:transparent; padding:12px 20px; font-family:var(--sans); font-size:.95rem;
+    color:var(--ink); cursor:pointer; border-left:3px solid transparent;
+  }
+  nav.sidebar button .num{
+    font-family:var(--mono); color:var(--muted); font-size:.8rem; width:18px;
+  }
+  nav.sidebar button:hover{ background:#eef1f8; }
+  nav.sidebar button.active{
+    border-left:3px solid var(--red); background:#eef1f8; font-weight:700; color:var(--navy);
+  }
+
+  main.content{ flex:1; padding:28px 34px; max-width:920px; }
+  .panel{ display:none; }
+  .panel.active{ display:block; animation: fade .25s ease; }
+  @keyframes fade{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;} }
+
+  .panel h2{ font-family:var(--serif); font-size:1.5rem; margin:0 0 6px; color:var(--navy); }
+  .panel .teoria{
+    background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--navy);
+    padding:14px 18px; border-radius:2px; margin:14px 0; line-height:1.55; font-size:.95rem;
+  }
+  .panel .teoria .formula{
+    font-family:var(--mono); background:#eef1f8; padding:8px 12px; margin:8px 0;
+    display:inline-block; border-radius:3px;
+  }
+
+  button.btn{
+    font-family:var(--sans); font-size:.88rem; padding:9px 16px; border:none; border-radius:3px;
+    cursor:pointer; font-weight:600;
+  }
+  .btn-code{ background:#3c4a68; color:#fff; }
+  .btn-calc{ background:var(--ok); color:#fff; }
+  .btn-gen{ background:var(--navy); color:#fff; }
+
+  pre.codigo{
+    display:none; background:var(--code-bg); color:var(--code-fg); font-family:var(--mono);
+    font-size:.82rem; padding:16px; border-radius:4px; overflow-x:auto; margin-top:10px; line-height:1.5;
+  }
+  pre.codigo.show{ display:block; }
+
+  .formulario{
+    margin-top:16px; background:var(--panel); border:1px solid var(--line); padding:16px 18px;
+    border-radius:3px;
+  }
+  .campo{ margin-bottom:10px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .campo label{ width:230px; font-size:.88rem; color:var(--muted); }
+  .campo input[type=text], .campo input[type=number]{
+    padding:7px 9px; border:1px solid var(--line); border-radius:3px; font-family:var(--mono);
+    font-size:.88rem; width:220px;
+  }
+  .cifras{ margin:14px 0; font-size:.88rem; color:var(--muted); display:flex; align-items:center; gap:14px;}
+  .cifras label{ display:flex; align-items:center; gap:4px; cursor:pointer; }
+
+  table.tabla-resultados{
+    width:100%; border-collapse:collapse; margin-top:16px; font-family:var(--mono); font-size:.82rem;
+  }
+  table.tabla-resultados th{
+    background:var(--navy); color:#fff; padding:7px 8px; text-align:center; font-weight:600;
+  }
+  table.tabla-resultados td{
+    padding:6px 8px; text-align:center; border-bottom:1px solid var(--line);
+  }
+  table.tabla-resultados tr:nth-child(even){ background:#eef1f8; }
+
+  .resultado-final{
+    margin-top:16px; padding:12px 16px; background:#e9f6ee; border-left:4px solid var(--ok);
+    font-family:var(--mono); font-size:.98rem; border-radius:2px;
+  }
+
+  .matriz-grid{ display:inline-block; margin-top:10px; }
+  .matriz-grid .fila{ display:flex; align-items:center; gap:4px; margin-bottom:4px; }
+  .matriz-grid input{
+    width:52px; padding:5px; text-align:center; font-family:var(--mono); border:1px solid var(--line);
+    border-radius:3px;
+  }
+  .matriz-grid .barra{ margin:0 6px; color:var(--muted); }
+
+  .etapa{ margin-top:14px; }
+  .etapa h4{ margin:0 0 6px; font-family:var(--mono); font-size:.82rem; color:var(--navy); }
+  .etapa .fila-matriz{ font-family:var(--mono); font-size:.82rem; }
+
+  .bienvenida{ font-size:.95rem; line-height:1.6; color:var(--muted); }
+
+  @media (max-width:800px){
+    .app{ flex-direction:column; }
+    nav.sidebar{ width:100%; display:flex; overflow-x:auto; padding:8px; }
+    nav.sidebar button{ white-space:nowrap; border-left:none; border-bottom:3px solid transparent; }
+    nav.sidebar button.active{ border-left:none; border-bottom:3px solid var(--red); }
+    main.content{ padding:18px; }
+    .campo label{ width:100%; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>UNIVERSIDAD DE PANAMÁ</h1>
+  <p>Facultad de Informática, Electrónica y Comunicación</p>
+  <p>Licenciatura en Desarrollo Web</p>
+  <p><strong>Proyecto Semestral de Método Numérico</strong></p>
+  <p class="autor">Realizado por: Miguel Zaldivar &nbsp;·&nbsp; 8-998-1754</p>
+</header>
+
+<div class="app">
+  <nav class="sidebar" id="menu">
+    <button class="active" onclick="mostrarPanel('inicio', this)"><span class="num">·</span> Inicio</button>
+    <button onclick="mostrarPanel('ea', this)"><span class="num">1</span> Error Absoluto</button>
+    <button onclick="mostrarPanel('er', this)"><span class="num">2</span> Error Relativo</button>
+    <button onclick="mostrarPanel('bi', this)"><span class="num">3</span> Método de Bisección</button>
+    <button onclick="mostrarPanel('nr', this)"><span class="num">4</span> Newton-Raphson</button>
+    <button onclick="mostrarPanel('se', this)"><span class="num">5</span> Método de la Secante</button>
+    <button onclick="mostrarPanel('ga', this)"><span class="num">6</span> Eliminación Gaussiana</button>
+    <button onclick="mostrarPanel('gj', this)"><span class="num">7</span> Gauss-Jordan</button>
+  </nav>
+
+  <main class="content">
+
+    <!-- INICIO -->
+    <section class="panel active" id="panel-inicio">
+      <h2>Bienvenido</h2>
+      <p class="bienvenida">
+        Seleccione un método en el menú de la izquierda. Cada sección incluye la teoría,
+        el código en Python correspondiente (para su presentación) y una calculadora
+        interactiva con tabla de iteraciones. Puede elegir mostrar los resultados con
+        <strong>3 o 4 cifras significativas</strong> en cada sección.
+      </p>
+    </section>
+
+    <!-- 1. ERROR ABSOLUTO -->
+    <section class="panel" id="panel-ea">
+      <h2>1. Error Absoluto</h2>
+      <div class="teoria">
+        El error absoluto mide qué tan lejos está un valor aproximado (Va) de su valor
+        real o exacto (Vr):
+        <div class="formula">Ea = | Vr − Va |</div>
+        Es la forma más simple de medir un error, pero no indica qué tan grande es en
+        proporción al valor real.
+      </div>
+      <button class="btn btn-code" onclick="toggleCodigo('cod-ea')">Ver código en Python</button>
+      <pre class="codigo" id="cod-ea">def error_absoluto(valor_real, valor_aprox):
+    return abs(valor_real - valor_aprox)</pre>
+
+      <div class="formulario">
+        <div class="campo"><label>Valor real (Vr):</label><input type="text" id="ea-vr" value="10"></div>
+        <div class="campo"><label>Valor aproximado (Va):</label><input type="text" id="ea-va" value="9.8"></div>
+        <div class="cifras">Cifras significativas:
+          <label><input type="radio" name="ea-cifras" value="3"> 3</label>
+          <label><input type="radio" name="ea-cifras" value="4" checked> 4</label>
+        </div>
+        <button class="btn btn-calc" onclick="calcularErrorAbsoluto()">Calcular</button>
+      </div>
+      <div id="resultado-ea"></div>
+    </section>
+
+    <!-- 2. ERROR RELATIVO -->
+    <section class="panel" id="panel-er">
+      <h2>2. Error Relativo</h2>
+      <div class="teoria">
+        Compara el error absoluto contra el valor real, para saber qué tan significativo es:
+        <div class="formula">Er = | Vr − Va | / | Vr |</div>
+        Multiplicado por 100 se obtiene el error relativo porcentual (%).
+      </div>
+      <button class="btn btn-code" onclick="toggleCodigo('cod-er')">Ver código en Python</button>
+      <pre class="codigo" id="cod-er">def error_relativo(valor_real, valor_aprox):
+    return abs(valor_real - valor_aprox) / abs(valor_real)</pre>
+
+      <div class="formulario">
+        <div class="campo"><label>Valor real (Vr):</label><input type="text" id="er-vr" value="10"></div>
+        <div class="campo"><label>Valor aproximado (Va):</label><input type="text" id="er-va" value="9.8"></div>
+        <div class="cifras">Cifras significativas:
+          <label><input type="radio" name="er-cifras" value="3"> 3</label>
+          <label><input type="radio" name="er-cifras" value="4" checked> 4</label>
+        </div>
+        <button class="btn btn-calc" onclick="calcularErrorRelativo()">Calcular</button>
+      </div>
+      <div id="resultado-er"></div>
+    </section>
+
+    <!-- 3. BISECCION -->
+    <section class="panel" id="panel-bi">
+      <h2>3. Método de Bisección</h2>
+      <div class="teoria">
+        Busca una raíz de f(x) = 0 en un intervalo [a, b] donde f(a) y f(b) tienen signos
+        opuestos (Teorema de Bolzano). En cada paso se calcula el punto medio
+        <div class="formula">c = (a + b) / 2</div>
+        y se conserva la mitad del intervalo donde sigue habiendo cambio de signo, hasta
+        que el error sea suficientemente pequeño.
+      </div>
+      <button class="btn btn-code" onclick="toggleCodigo('cod-bi')">Ver código en Python</button>
+      <pre class="codigo" id="cod-bi">def biseccion(expresion, a, b, tol=1e-6, max_iter=100):
+    f = crear_funcion(expresion)
+    if f(a) * f(b) >= 0:
+        raise ValueError("f(a) y f(b) deben tener signos opuestos.")
+    for i in range(1, max_iter + 1):
+        c = (a + b) / 2
+        fc = f(c)
+        error = abs(b - a) / 2
+        if abs(fc) < tol or error < tol:
+            break
+        if f(a) * fc < 0:
+            b = c
+        else:
+            a = c
+    return c</pre>
+
+      <div class="formulario">
+        <div class="campo"><label>f(x) = (ej: x**3 - x - 2)</label><input type="text" id="bi-fx" value="x**3 - x - 2"></div>
+        <div class="campo"><label>a (extremo izquierdo):</label><input type="text" id="bi-a" value="1"></div>
+        <div class="campo"><label>b (extremo derecho):</label><input type="text" id="bi-b" value="2"></div>
+        <div class="campo"><label>Tolerancia:</label><input type="text" id="bi-tol" value="0.0001"></div>
+        <div class="campo"><label>Máx. iteraciones:</label><input type="text" id="bi-iter" value="50"></div>
+        <div class="cifras">Cifras significativas:
+          <label><input type="radio" name="bi-cifras" value="3"> 3</label>
+          <label><input type="radio" name="bi-cifras" value="4" checked> 4</label>
+        </div>
+        <button class="btn btn-calc" onclick="calcularBiseccion()">Calcular</button>
+      </div>
+      <div id="resultado-bi"></div>
+    </section>
+
+    <!-- 4. NEWTON-RAPHSON -->
+    <section class="panel" id="panel-nr">
+      <h2>4. Método de Newton-Raphson</h2>
+      <div class="teoria">
+        Parte de un valor inicial x0 cercano a la raíz y usa la recta tangente a la
+        función en ese punto:
+        <div class="formula">x(n+1) = x(n) − f(x(n)) / f'(x(n))</div>
+        Converge muy rápido si el punto inicial es bueno. Si no escribe f'(x), el
+        programa la aproxima numéricamente.
+      </div>
+      <button class="btn btn-code" onclick="toggleCodigo('cod-nr')">Ver código en Python</button>
+      <pre class="codigo" id="cod-nr">def newton_raphson(expresion, x0, tol=1e-6, max_iter=100, derivada_expr=None):
+    f = crear_funcion(expresion)
+    df = crear_funcion(derivada_expr) if derivada_expr \
+         else (lambda x: derivada_numerica(f, x))
+    x_actual = x0
+    for i in range(1, max_iter + 1):
+        fx = f(x_actual)
+        dfx = df(x_actual)
+        x_siguiente = x_actual - fx / dfx
+        error = abs(x_siguiente - x_actual)
+        if error < tol:
+            return x_siguiente
+        x_actual = x_siguiente
+    return x_actual</pre>
+
+      <div class="formulario">
+        <div class="campo"><label>f(x) = (ej: x**3 - x - 2)</label><input type="text" id="nr-fx" value="x**3 - x - 2"></div>
+        <div class="campo"><label>f'(x) = (opcional)</label><input type="text" id="nr-dfx" value=""></div>
+        <div class="campo"><label>Valor inicial x0:</label><input type="text" id="nr-x0" value="1.5"></div>
+        <div class="campo"><label>Tolerancia:</label><input type="text" id="nr-tol" value="0.0001"></div>
+        <div class="campo"><label>Máx. iteraciones:</label><input type="text" id="nr-iter" value="50"></div>
+        <div class="cifras">Cifras significativas:
+          <label><input type="radio" name="nr-cifras" value="3"> 3</label>
+          <label><input type="radio" name="nr-cifras" value="4" checked> 4</label>
+        </div>
+        <button class="btn btn-calc" onclick="calcularNewton()">Calcular</button>
+      </div>
+      <div id="resultado-nr"></div>
+    </section>
+
+    <!-- 5. SECANTE -->
+    <section class="panel" id="panel-se">
+      <h2>5. Método de la Secante</h2>
+      <div class="teoria">
+        Parecido a Newton-Raphson, pero en vez de usar la derivada, usa dos puntos
+        iniciales (x0, x1) y la recta secante entre ellos:
+        <div class="formula">x(n+1) = x(n) − f(x(n))·(x(n)−x(n−1)) / (f(x(n))−f(x(n−1)))</div>
+        Es útil cuando calcular f'(x) es complicado o no se conoce.
+      </div>
+      <button class="btn btn-code" onclick="toggleCodigo('cod-se')">Ver código en Python</button>
+      <pre class="codigo" id="cod-se">def secante(expresion, x0, x1, tol=1e-6, max_iter=100):
+    f = crear_funcion(expresion)
+    for i in range(1, max_iter + 1):
+        f0, f1 = f(x0), f(x1)
+        x2 = x1 - f1 * (x1 - x0) / (f1 - f0)
+        error = abs(x2 - x1)
+        if error < tol:
+            return x2
+        x0, x1 = x1, x2
+    return x1</pre>
+
+      <div class="formulario">
+        <div class="campo"><label>f(x) = (ej: x**3 - x - 2)</label><input type="text" id="se-fx" value="x**3 - x - 2"></div>
+        <div class="campo"><label>Valor inicial x0:</label><input type="text" id="se-x0" value="1"></div>
+        <div class="campo"><label>Valor inicial x1:</label><input type="text" id="se-x1" value="2"></div>
+        <div class="campo"><label>Tolerancia:</label><input type="text" id="se-tol" value="0.0001"></div>
+        <div class="campo"><label>Máx. iteraciones:</label><input type="text" id="se-iter" value="50"></div>
+        <div class="cifras">Cifras significativas:
+          <label><input type="radio" name="se-cifras" value="3"> 3</label>
+          <label><input type="radio" name="se-cifras" value="4" checked> 4</label>
+        </div>
+        <button class="btn btn-calc" onclick="calcularSecante()">Calcular</button>
+      </div>
+      <div id="resultado-se"></div>
+    </section>
+
+    <!-- 6. ELIMINACION GAUSSIANA -->
+    <section class="panel" id="panel-ga">
+      <h2>6. Eliminación Gaussiana</h2>
+      <div class="teoria">
+        Resuelve un sistema Ax = b en dos pasos: (1) se arma la matriz aumentada [A|b] y
+        con operaciones de fila se eliminan los valores debajo de la diagonal, dejando una
+        matriz <strong>triangular superior</strong>; (2) se resuelve por
+        <strong>sustitución hacia atrás</strong>, despejando desde la última variable.
+      </div>
+      <button class="btn btn-code" onclick="toggleCodigo('cod-ga')">Ver código en Python</button>
+      <pre class="codigo" id="cod-ga">def eliminacion_gaussiana(A, b):
+    n = len(A)
+    M = [fila[:] + [b[i]] for i, fila in enumerate(A)]
+    for k in range(n):
+        for i in range(k + 1, n):
+            factor = M[i][k] / M[k][k]
+            for j in range(k, n + 1):
+                M[i][j] -= factor * M[k][j]
+    x = [0] * n
+    for i in range(n - 1, -1, -1):
+        suma = sum(M[i][j] * x[j] for j in range(i + 1, n))
+        x[i] = (M[i][n] - suma) / M[i][i]
+    return x</pre>
+
+      <div class="formulario">
+        <div class="campo"><label>Número de incógnitas (n):</label>
+          <input type="text" id="ga-n" value="3" style="width:60px">
+          <button class="btn btn-gen" onclick="generarGrid('ga')">Generar tabla</button>
+        </div>
+        <div class="matriz-grid" id="grid-ga"></div>
+        <div class="cifras">Cifras significativas:
+          <label><input type="radio" name="ga-cifras" value="3"> 3</label>
+          <label><input type="radio" name="ga-cifras" value="4" checked> 4</label>
+        </div>
+        <button class="btn btn-calc" onclick="calcularGauss()">Calcular</button>
+      </div>
+      <div id="resultado-ga"></div>
+    </section>
+
+    <!-- 7. GAUSS-JORDAN -->
+    <section class="panel" id="panel-gj">
+      <h2>7. Gauss-Jordan</h2>
+      <div class="teoria">
+        Variante de la Eliminación Gaussiana: en vez de detenerse en la forma triangular
+        superior, se sigue reduciendo hasta obtener la <strong>matriz identidad</strong>.
+        La solución queda directamente en la última columna, sin sustitución hacia atrás.
+      </div>
+      <button class="btn btn-code" onclick="toggleCodigo('cod-gj')">Ver código en Python</button>
+      <pre class="codigo" id="cod-gj">def gauss_jordan(A, b):
+    n = len(A)
+    M = [fila[:] + [b[i]] for i, fila in enumerate(A)]
+    for k in range(n):
+        pivote = M[k][k]
+        M[k] = [val / pivote for val in M[k]]
+        for i in range(n):
+            if i != k:
+                factor = M[i][k]
+                M[i] = [M[i][j] - factor * M[k][j] for j in range(n + 1)]
+    x = [M[i][n] for i in range(n)]
+    return x</pre>
+
+      <div class="formulario">
+        <div class="campo"><label>Número de incógnitas (n):</label>
+          <input type="text" id="gj-n" value="3" style="width:60px">
+          <button class="btn btn-gen" onclick="generarGrid('gj')">Generar tabla</button>
+        </div>
+        <div class="matriz-grid" id="grid-gj"></div>
+        <div class="cifras">Cifras significativas:
+          <label><input type="radio" name="gj-cifras" value="3"> 3</label>
+          <label><input type="radio" name="gj-cifras" value="4" checked> 4</label>
+        </div>
+        <button class="btn btn-calc" onclick="calcularGaussJordan()">Calcular</button>
+      </div>
+      <div id="resultado-gj"></div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* ============================================================
+   NAVEGACIÓN DEL MENÚ
+   ============================================================ */
+function mostrarPanel(id, boton){
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  document.querySelectorAll('nav.sidebar button').forEach(b => b.classList.remove('active'));
+  boton.classList.add('active');
+}
+
+function toggleCodigo(id){
+  document.getElementById(id).classList.toggle('show');
+}
+
+/* ============================================================
+   UTILIDADES NUMÉRICAS (equivalentes a metodos.py)
+   ============================================================ */
+
+// Convierte un texto tipo "x**2 - 4" en una función evaluable f(x).
+// Permite usar: sin, cos, tan, exp, log, log10, sqrt, pow, abs, PI, E
+function crearFuncion(expresion){
+  return new Function('x', 'with(Math){ return (' + expresion + '); }');
+}
+
+function derivadaNumerica(f, x, h=1e-6){
+  return (f(x + h) - f(x - h)) / (2 * h);
+}
+
+// Formatea un número con "cifras" cifras significativas (equivalente
+// a formato_cifras_significativas de metodos.py)
+function fmt(x, cifras){
+  if (typeof x !== 'number' || !isFinite(x)) return String(x);
+  if (x === 0) return '0';
+  return Number(x.toPrecision(cifras)).toString();
+}
+
+function cifrasSeleccionadas(nombre){
+  const el = document.querySelector('input[name="' + nombre + '"]:checked');
+  return el ? parseInt(el.value) : 4;
+}
+
+/* ============================================================
+   1. ERROR ABSOLUTO
+   ============================================================ */
+function calcularErrorAbsoluto(){
+  const vr = parseFloat(document.getElementById('ea-vr').value);
+  const va = parseFloat(document.getElementById('ea-va').value);
+  const cifras = cifrasSeleccionadas('ea-cifras');
+  if (isNaN(vr) || isNaN(va)){
+    document.getElementById('resultado-ea').innerHTML =
+      '<div class="resultado-final">Ingrese valores numéricos válidos.</div>';
+    return;
+  }
+  const ea = Math.abs(vr - va);
+  document.getElementById('resultado-ea').innerHTML =
+    `<div class="resultado-final">Ea = |${fmt(vr,cifras)} - ${fmt(va,cifras)}| = <strong>${fmt(ea,cifras)}</strong></div>`;
+}
+
+/* ============================================================
+   2. ERROR RELATIVO
+   ============================================================ */
+function calcularErrorRelativo(){
+  const vr = parseFloat(document.getElementById('er-vr').value);
+  const va = parseFloat(document.getElementById('er-va').value);
+  const cifras = cifrasSeleccionadas('er-cifras');
+  if (isNaN(vr) || isNaN(va) || vr === 0){
+    document.getElementById('resultado-er').innerHTML =
+      '<div class="resultado-final">Ingrese valores válidos (el valor real no puede ser 0).</div>';
+    return;
+  }
+  const er = Math.abs(vr - va) / Math.abs(vr);
+  document.getElementById('resultado-er').innerHTML =
+    `<div class="resultado-final">Er = ${fmt(er,cifras)} &nbsp;(equivale a ${fmt(er*100,cifras)} %)</div>`;
+}
+
+/* ============================================================
+   3. BISECCIÓN
+   ============================================================ */
+function biseccionCalc(expr, a, b, tol, maxIter){
+  const f = crearFuncion(expr);
+  if (f(a) * f(b) >= 0) throw new Error("f(a) y f(b) deben tener signos opuestos.");
+  const tabla = [];
+  let c = a;
+  for (let i = 1; i <= maxIter; i++){
+    c = (a + b) / 2;
+    const fc = f(c);
+    const error = Math.abs(b - a) / 2;
+    tabla.push([i, a, b, c, fc, error]);
+    if (Math.abs(fc) < tol || error < tol) break;
+    if (f(a) * fc < 0) b = c; else a = c;
+  }
+  return { raiz: c, tabla };
+}
+
+function calcularBiseccion(){
+  const div = document.getElementById('resultado-bi');
+  try{
+    const expr = document.getElementById('bi-fx').value;
+    const a = parseFloat(document.getElementById('bi-a').value);
+    const b = parseFloat(document.getElementById('bi-b').value);
+    const tol = parseFloat(document.getElementById('bi-tol').value);
+    const maxIter = parseInt(document.getElementById('bi-iter').value);
+    const cifras = cifrasSeleccionadas('bi-cifras');
+
+    const { raiz, tabla } = biseccionCalc(expr, a, b, tol, maxIter);
+
+    let html = '<table class="tabla-resultados"><thead><tr><th>Iter</th><th>a</th><th>b</th><th>c</th><th>f(c)</th><th>Error</th></tr></thead><tbody>';
+    tabla.forEach(r => {
+      html += `<tr><td>${r[0]}</td><td>${fmt(r[1],cifras)}</td><td>${fmt(r[2],cifras)}</td><td>${fmt(r[3],cifras)}</td><td>${fmt(r[4],cifras)}</td><td>${fmt(r[5],cifras)}</td></tr>`;
+    });
+    html += '</tbody></table>';
+    html += `<div class="resultado-final">Raíz aproximada: x = <strong>${fmt(raiz,cifras)}</strong></div>`;
+    div.innerHTML = html;
+  }catch(e){
+    div.innerHTML = `<div class="resultado-final">Error: ${e.message}</div>`;
+  }
+}
+
+/* ============================================================
+   4. NEWTON-RAPHSON
+   ============================================================ */
+function newtonCalc(expr, x0, tol, maxIter, derivExpr){
+  const f = crearFuncion(expr);
+  const df = derivExpr ? crearFuncion(derivExpr) : (x => derivadaNumerica(f, x));
+  const tabla = [];
+  let xActual = x0;
+  for (let i = 1; i <= maxIter; i++){
+    const fx = f(xActual);
+    const dfx = df(xActual);
+    if (dfx === 0) throw new Error("La derivada dio 0, el método no puede continuar.");
+    const xSig = xActual - fx / dfx;
+    const error = Math.abs(xSig - xActual);
+    tabla.push([i, xActual, fx, dfx, xSig, error]);
+    if (error < tol) return { raiz: xSig, tabla };
+    xActual = xSig;
+  }
+  return { raiz: xActual, tabla };
+}
+
+function calcularNewton(){
+  const div = document.getElementById('resultado-nr');
+  try{
+    const expr = document.getElementById('nr-fx').value;
+    const dexprRaw = document.getElementById('nr-dfx').value.trim();
+    const dexpr = dexprRaw.length ? dexprRaw : null;
+    const x0 = parseFloat(document.getElementById('nr-x0').value);
+    const tol = parseFloat(document.getElementById('nr-tol').value);
+    const maxIter = parseInt(document.getElementById('nr-iter').value);
+    const cifras = cifrasSeleccionadas('nr-cifras');
+
+    const { raiz, tabla } = newtonCalc(expr, x0, tol, maxIter, dexpr);
+
+    let html = '<table class="tabla-resultados"><thead><tr><th>Iter</th><th>x_n</th><th>f(x_n)</th><th>f\'(x_n)</th><th>x_n+1</th><th>Error</th></tr></thead><tbody>';
+    tabla.forEach(r => {
+      html += `<tr><td>${r[0]}</td><td>${fmt(r[1],cifras)}</td><td>${fmt(r[2],cifras)}</td><td>${fmt(r[3],cifras)}</td><td>${fmt(r[4],cifras)}</td><td>${fmt(r[5],cifras)}</td></tr>`;
+    });
+    html += '</tbody></table>';
+    html += `<div class="resultado-final">Raíz aproximada: x = <strong>${fmt(raiz,cifras)}</strong></div>`;
+    div.innerHTML = html;
+  }catch(e){
+    div.innerHTML = `<div class="resultado-final">Error: ${e.message}</div>`;
+  }
+}
+
+/* ============================================================
+   5. SECANTE
+   ============================================================ */
+function secanteCalc(expr, x0, x1, tol, maxIter){
+  const f = crearFuncion(expr);
+  const tabla = [];
+  for (let i = 1; i <= maxIter; i++){
+    const f0 = f(x0), f1 = f(x1);
+    if ((f1 - f0) === 0) throw new Error("División por cero en el método de la secante.");
+    const x2 = x1 - f1 * (x1 - x0) / (f1 - f0);
+    const error = Math.abs(x2 - x1);
+    tabla.push([i, x0, x1, f0, f1, x2, error]);
+    if (error < tol) return { raiz: x2, tabla };
+    x0 = x1; x1 = x2;
+  }
+  return { raiz: x1, tabla };
+}
+
+function calcularSecante(){
+  const div = document.getElementById('resultado-se');
+  try{
+    const expr = document.getElementById('se-fx').value;
+    const x0 = parseFloat(document.getElementById('se-x0').value);
+    const x1 = parseFloat(document.getElementById('se-x1').value);
+    const tol = parseFloat(document.getElementById('se-tol').value);
+    const maxIter = parseInt(document.getElementById('se-iter').value);
+    const cifras = cifrasSeleccionadas('se-cifras');
+
+    const { raiz, tabla } = secanteCalc(expr, x0, x1, tol, maxIter);
+
+    let html = '<table class="tabla-resultados"><thead><tr><th>Iter</th><th>x0</th><th>x1</th><th>f(x0)</th><th>f(x1)</th><th>x2</th><th>Error</th></tr></thead><tbody>';
+    tabla.forEach(r => {
+      html += `<tr><td>${r[0]}</td><td>${fmt(r[1],cifras)}</td><td>${fmt(r[2],cifras)}</td><td>${fmt(r[3],cifras)}</td><td>${fmt(r[4],cifras)}</td><td>${fmt(r[5],cifras)}</td><td>${fmt(r[6],cifras)}</td></tr>`;
+    });
+    html += '</tbody></table>';
+    html += `<div class="resultado-final">Raíz aproximada: x = <strong>${fmt(raiz,cifras)}</strong></div>`;
+    div.innerHTML = html;
+  }catch(e){
+    div.innerHTML = `<div class="resultado-final">Error: ${e.message}</div>`;
+  }
+}
+
+/* ============================================================
+   ENTRADA DE MATRICES (Gauss / Gauss-Jordan)
+   ============================================================ */
+function generarGrid(prefix){
+  const n = parseInt(document.getElementById(prefix + '-n').value);
+  const cont = document.getElementById('grid-' + prefix);
+  cont.innerHTML = '';
+  if (!n || n < 2 || n > 6){
+    cont.innerHTML = '<p>Ingrese un número de incógnitas entre 2 y 6.</p>';
+    return;
+  }
+  for (let i = 0; i < n; i++){
+    const fila = document.createElement('div');
+    fila.className = 'fila';
+    for (let j = 0; j < n; j++){
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.value = '0';
+      inp.id = `${prefix}-a-${i}-${j}`;
+      fila.appendChild(inp);
+    }
+    const barra = document.createElement('span');
+    barra.className = 'barra';
+    barra.textContent = '|';
+    fila.appendChild(barra);
+    const inpB = document.createElement('input');
+    inpB.type = 'text';
+    inpB.value = '0';
+    inpB.id = `${prefix}-b-${i}`;
+    fila.appendChild(inpB);
+    cont.appendChild(fila);
+  }
+}
+
+function leerSistema(prefix){
+  const n = parseInt(document.getElementById(prefix + '-n').value);
+  const A = [];
+  const b = [];
+  for (let i = 0; i < n; i++){
+    const fila = [];
+    for (let j = 0; j < n; j++){
+      fila.push(parseFloat(document.getElementById(`${prefix}-a-${i}-${j}`).value));
+    }
+    A.push(fila);
+    b.push(parseFloat(document.getElementById(`${prefix}-b-${i}`).value));
+  }
+  return { A, b, n };
+}
+
+function mostrarPasos(pasos, cifras){
+  let html = '';
+  pasos.forEach((paso, idx) => {
+    html += `<div class="etapa"><h4>Etapa ${idx}</h4>`;
+    paso.forEach(fila => {
+      html += `<div class="fila-matriz">[ ${fila.map(v => fmt(v, cifras)).join('  ')} ]</div>`;
+    });
+    html += '</div>';
+  });
+  return html;
+}
+
+/* ============================================================
+   6. ELIMINACIÓN GAUSSIANA
+   ============================================================ */
+function eliminacionGaussianaCalc(A, b){
+  const n = A.length;
+  let M = A.map((fila, i) => [...fila, b[i]]);
+  const pasos = [M.map(f => [...f])];
+
+  for (let k = 0; k < n; k++){
+    if (M[k][k] === 0){
+      for (let f = k + 1; f < n; f++){
+        if (M[f][k] !== 0){ [M[k], M[f]] = [M[f], M[k]]; break; }
+      }
+    }
+    for (let i = k + 1; i < n; i++){
+      const factor = M[i][k] / M[k][k];
+      for (let j = k; j <= n; j++) M[i][j] -= factor * M[k][j];
+    }
+    pasos.push(M.map(f => [...f]));
+  }
+
+  const x = new Array(n).fill(0);
+  for (let i = n - 1; i >= 0; i--){
+    let suma = 0;
+    for (let j = i + 1; j < n; j++) suma += M[i][j] * x[j];
+    x[i] = (M[i][n] - suma) / M[i][i];
+  }
+  return { x, pasos };
+}
+
+function calcularGauss(){
+  const div = document.getElementById('resultado-ga');
+  try{
+    const { A, b } = leerSistema('ga');
+    const cifras = cifrasSeleccionadas('ga-cifras');
+    const { x, pasos } = eliminacionGaussianaCalc(A, b);
+    let html = '<p style="font-family:var(--mono); font-size:.85rem; color:var(--muted);">Proceso de eliminación (matriz aumentada [A|b] en cada etapa):</p>';
+    html += mostrarPasos(pasos, cifras);
+    const sol = x.map((v, i) => `x${i+1} = ${fmt(v, cifras)}`).join('&nbsp;&nbsp;&nbsp;');
+    html += `<div class="resultado-final">Solución: ${sol}</div>`;
+    div.innerHTML = html;
+  }catch(e){
+    div.innerHTML = `<div class="resultado-final">Error: ${e.message}. Recuerde generar la tabla y llenar todos los valores.</div>`;
+  }
+}
+
+/* ============================================================
+   7. GAUSS-JORDAN
+   ============================================================ */
+function gaussJordanCalc(A, b){
+  const n = A.length;
+  let M = A.map((fila, i) => [...fila, b[i]]);
+  const pasos = [M.map(f => [...f])];
+
+  for (let k = 0; k < n; k++){
+    if (M[k][k] === 0){
+      for (let f = k + 1; f < n; f++){
+        if (M[f][k] !== 0){ [M[k], M[f]] = [M[f], M[k]]; break; }
+      }
+    }
+    const pivote = M[k][k];
+    M[k] = M[k].map(v => v / pivote);
+    for (let i = 0; i < n; i++){
+      if (i !== k){
+        const factor = M[i][k];
+        M[i] = M[i].map((v, j) => v - factor * M[k][j]);
+      }
+    }
+    pasos.push(M.map(f => [...f]));
+  }
+
+  const x = M.map(fila => fila[n]);
+  return { x, pasos };
+}
+
+function calcularGaussJordan(){
+  const div = document.getElementById('resultado-gj');
+  try{
+    const { A, b } = leerSistema('gj');
+    const cifras = cifrasSeleccionadas('gj-cifras');
+    const { x, pasos } = gaussJordanCalc(A, b);
+    let html = '<p style="font-family:var(--mono); font-size:.85rem; color:var(--muted);">Proceso de reducción (matriz aumentada [A|b] en cada etapa):</p>';
+    html += mostrarPasos(pasos, cifras);
+    const sol = x.map((v, i) => `x${i+1} = ${fmt(v, cifras)}`).join('&nbsp;&nbsp;&nbsp;');
+    html += `<div class="resultado-final">Solución: ${sol}</div>`;
+    div.innerHTML = html;
+  }catch(e){
+    div.innerHTML = `<div class="resultado-final">Error: ${e.message}. Recuerde generar la tabla y llenar todos los valores.</div>`;
+  }
+}
+
+/* Genera las tablas de matriz por defecto al cargar la página */
+window.addEventListener('DOMContentLoaded', () => {
+  generarGrid('ga');
+  generarGrid('gj');
+});
+</script>
+
+</body>
+</html>
